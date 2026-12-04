@@ -61,6 +61,7 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             build 2>&1 | tee build.log
 
@@ -69,20 +70,34 @@ jobs:
         run: |
           if [ -f ios/build.log ]; then
             echo "### iOS build tail" >> "$GITHUB_STEP_SUMMARY"
-            grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" ios/build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
+            grep -E "error:|BUILD (SUCCEEDED|FAILED)" ios/build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
           fi
 
-      # 关键：失败时把完整日志推到一个独立分支，外部（含本地 MCP）可直接读文件拿到编译错误
-      - name: Publish build log on failure
+      - name: Keep full log as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios/build.log
+          retention-days: 5
+
+      # 失败时只把「错误行」推到 ci-logs 分支：完整日志动辄上万行，外部读取成本太高
+      - name: Publish error digest on failure
         if: failure()
         run: |
           mkdir -p .ci
-          cp ios/build.log .ci/ios-build.log 2>/dev/null || echo "(no log)" > .ci/ios-build.log
+          {
+            echo "== error:/ note: lines =="
+            grep -nE "error:|note: |BUILD FAILED" ios/build.log | head -n 300 || echo "(no error lines)"
+            echo
+            echo "== tail 120 =="
+            tail -n 120 ios/build.log || true
+          } > .ci/ios-errors.log 2>/dev/null || echo "(no log)" > .ci/ios-errors.log
           git config user.name  "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
           git checkout -B ci-logs
-          git add -f .ci/ios-build.log
-          git commit -m "ci: ios build log (run ${{ github.run_id }})" || true
+          git add -f .ci/ios-errors.log
+          git commit -m "ci: ios error digest (run ${{ github.run_id }})" || true
           git push -f origin ci-logs
 
   # ---------------------------------------------------------------- 鸿蒙静态检查
