@@ -32,7 +32,8 @@ jobs:
   # ---------------------------------------------------------------- iOS 编译
   ios:
     name: ios (xcodebuild, simulator, no signing)
-    runs-on: macos-14
+    # macos-14 在本账号被解析成 macos-14-arm64-us-default（不支持），改用 Intel 的 macos-13
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
 
