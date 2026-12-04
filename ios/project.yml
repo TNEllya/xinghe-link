@@ -1,0 +1,48 @@
+# XcodeGen 工程描述：`brew install xcodegen && cd ios && xcodegen generate`
+# 生成后得到 StarLink.xcodeproj（不把 .xcodeproj 放进仓库，避免二进制冲突）
+name: StarLink
+options:
+  bundleIdPrefix: com.xhl
+  deploymentTarget:
+    iOS: "13.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "13.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    DEVELOPMENT_TEAM: ""            # 填自己的 Team ID 才能真机调试
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_BITCODE: NO
+    SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+
+targets:
+  StarLink:
+    type: application
+    platform: iOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: StarLink
+        excludes:
+          - "Support/Info.plist"
+          - "Support/StarLink.entitlements"
+    settings:
+      base:
+        INFOPLIST_FILE: StarLink/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: StarLink/Support/StarLink.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.xhl.starlink
+        PRODUCT_NAME: StarLink
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+    scheme:
+      # 显式生成 shared scheme，CI 里 xcodebuild -scheme StarLink 才能用
+      testTargets: []
+      gatherCoverageData: false
+    dependencies:
+      - sdk: Network.framework
+      - sdk: NetworkExtension.framework
+      - sdk: CryptoKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: BackgroundTasks.framework

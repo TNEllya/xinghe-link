@@ -1,0 +1,10 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "星河互联：免互联网的 iOS ⇄ HarmonyOS 文件互传（XHL/1）" },
+    { "name": "EntryAbility_desc", "value": "星河互联主入口" },
+    { "name": "EntryAbility_label", "value": "星河互联" },
+    { "name": "reason_internet", "value": "在本地 Wi-Fi/热点内与对端收发文件" },
+    { "name": "reason_netinfo", "value": "显示本机局域网地址供对端手动连接" },
+    { "name": "reason_bg", "value": "息屏时继续完成文件传输" }
+  ]
+}

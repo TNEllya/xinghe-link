@@ -1,0 +1,99 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write        # 失败时把 build.log 推到 ci-logs 分支，便于本地读日志
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- 协议一致性
+  protocol:
+    name: protocol (python refimpl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: python -m pip install --upgrade pip cryptography
+      - name: Self-test (T1–T6)
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python refimpl/selftest.py
+
+  # ---------------------------------------------------------------- iOS 编译
+  ios:
+    name: ios (xcodebuild, simulator, no signing)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: |
+          cd ios
+          xcodegen generate
+          xcodebuild -list -project StarLink.xcodeproj
+
+      - name: Build for simulator
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild \
+            -project StarLink.xcodeproj \
+            -scheme StarLink \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee build.log
+
+      - name: Summarize errors
+        if: always()
+        run: |
+          if [ -f ios/build.log ]; then
+            echo "### iOS build tail" >> "$GITHUB_STEP_SUMMARY"
+            grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" ios/build.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
+      # 关键：失败时把完整日志推到一个独立分支，外部（含本地 MCP）可直接读文件拿到编译错误
+      - name: Publish build log on failure
+        if: failure()
+        run: |
+          mkdir -p .ci
+          cp ios/build.log .ci/ios-build.log 2>/dev/null || echo "(no log)" > .ci/ios-build.log
+          git config user.name  "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B ci-logs
+          git add -f .ci/ios-build.log
+          git commit -m "ci: ios build log (run ${{ github.run_id }})" || true
+          git push -f origin ci-logs
+
+  # ---------------------------------------------------------------- 鸿蒙静态检查
+  harmony:
+    name: harmony (static checks, no SDK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate module.json5 / resources / ArkTS structure
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/ci_check_harmony.py

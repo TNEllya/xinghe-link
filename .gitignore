@@ -1,0 +1,18 @@
+﻿# Python
+__pycache__/
+*.pyc
+refimpl/identity-*.json
+refimpl/recv/
+refimpl/*.bin
+
+# Xcode / XcodeGen
+ios/*.xcodeproj
+ios/*.xcworkspace
+ios/DerivedData/
+.DS_Store
+
+# DevEco
+harmony/**/build/
+harmony/**/oh_modules/
+harmony/**/.hvigor/
+harmony/**/local.properties

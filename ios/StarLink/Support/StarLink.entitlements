@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 自动加入鸿蒙手机热点（NEHotspotConfiguration）必需 -->
+	<key>com.apple.developer.networking.HotspotConfiguration</key>
+	<true/>
+	<!-- 读取当前 SSID（iOS 13 读 SSID 需要它 + 定位授权） -->
+	<key>com.apple.developer.networking.wifi-info</key>
+	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.xhl.starlink</string>
+	</array>
+</dict>
+</plist>
