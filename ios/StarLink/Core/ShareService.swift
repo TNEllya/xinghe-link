@@ -10,6 +10,7 @@ import Combine
 import CryptoKit
 import Foundation
 import Network
+import Security
 import UIKit
 
 public final class XHLShareService: ObservableObject {

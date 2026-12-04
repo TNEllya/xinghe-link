@@ -14,6 +14,7 @@ import AVFoundation
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
+import Network
 import NetworkExtension
 import SystemConfiguration.CaptiveNetwork
 import UIKit
