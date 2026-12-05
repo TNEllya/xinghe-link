@@ -29,11 +29,12 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python refimpl/selftest.py
 
-  # ---------------------------------------------------------------- iOS 编译
+  # ---------------------------------------------------------------- iOS 编译 + 出 ipa
   ios:
-    name: ios (xcodebuild, simulator, no signing)
-    # macos-14 在本账号被解析成 macos-14-arm64-us-default（不支持），改用 Intel 的 macos-13
-    runs-on: macos-13
+    name: ios (xcodebuild + unsigned ipa)
+    # macos-13 已被 GitHub 下线（排队永远不分配），macos-14 在本账号映射成不支持的 arm64 配置
+    # → 用 macos-15（Apple Silicon，Xcode 16）
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -81,6 +82,46 @@ jobs:
           path: ios/build.log
           retention-days: 5
 
+      # ---------------------------------------------------------- 出真机 ipa
+      # 不签名（本仓没有证书）：产物给本机 Sideloadly / Xcode 重签后用。
+      - name: Archive for device (unsigned)
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild \
+            -project StarLink.xcodeproj \
+            -scheme StarLink \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/StarLink.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee archive.log
+
+      - name: Package unsigned .ipa
+        run: |
+          cd ios/build
+          rm -rf Payload StarLink.ipa
+          mkdir -p Payload
+          cp -R StarLink.xcarchive/Products/Applications/StarLink.app Payload/
+          /usr/bin/zip -qry StarLink.ipa Payload
+          ls -lh StarLink.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/StarLink.app/Info.plist
+
+      # 公开仓下载 artifact 需要 token，所以把 ipa 直接推到 artifacts 分支，本地用 git 取
+      - name: Publish .ipa to artifacts branch
+        if: success()
+        run: |
+          mkdir -p .ci
+          cp ios/build/StarLink.ipa .ci/StarLink-unsigned.ipa
+          cp ios/build/archive.log .ci/archive.log || true
+          git config user.name  "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -B artifacts
+          git add -f .ci/StarLink-unsigned.ipa .ci/archive.log
+          git commit -m "ipa: unsigned device build (run ${{ github.run_id }})" || true
+          git push -f origin artifacts
+
       # 失败时只把「错误行」推到 ci-logs 分支：完整日志动辄上万行，外部读取成本太高
       - name: Publish error digest on failure
         if: failure()
@@ -88,10 +129,13 @@ jobs:
           mkdir -p .ci
           {
             echo "== error:/ note: lines =="
-            grep -nE "error:|note: |BUILD FAILED" ios/build.log | head -n 300 || echo "(no error lines)"
+            grep -nE "error:|note: |BUILD FAILED" ios/build.log ios/archive.log 2>/dev/null | head -n 300 || echo "(no error lines)"
             echo
-            echo "== tail 120 =="
+            echo "== tail 120 of build.log =="
             tail -n 120 ios/build.log || true
+            echo
+            echo "== tail 120 of archive.log =="
+            tail -n 120 ios/archive.log || true
           } > .ci/ios-errors.log 2>/dev/null || echo "(no log)" > .ci/ios-errors.log
           git config user.name  "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
