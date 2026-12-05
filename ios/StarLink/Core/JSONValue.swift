@@ -10,7 +10,7 @@
 
 import Foundation
 
-enum JSONValue {
+public enum JSONValue {
     case s(String)
     case i(Int)
     case b(Bool)
@@ -18,13 +18,13 @@ enum JSONValue {
     case o([String: JSONValue])
 
     // MARK: 规范化编码
-    var canonical: Data {
+    public var canonical: Data {
         var out = Data()
         write(self, into: &out)
         return out
     }
 
-    var plain: Data { canonical }
+    public var plain: Data { canonical }
 
     private func write(_ v: JSONValue, into out: inout Data) {
         switch v {
@@ -76,7 +76,7 @@ enum JSONValue {
     }
 
     // MARK: 便捷构造 / 取值
-    static func from(_ any: Any) -> JSONValue {
+    public static func from(_ any: Any) -> JSONValue {
         switch any {
         case let s as String:                return .s(s)
         case let b as Bool:                  return .b(b)           // 必须先于 Int
@@ -92,19 +92,19 @@ enum JSONValue {
     }
 
     /// 解析（顺序无关时用它；签名一律用 canonical）
-    static func parse(_ data: Data) -> JSONValue? {
+    public static func parse(_ data: Data) -> JSONValue? {
         guard let obj = try? JSONSerialization.jsonObject(with: data) else { return nil }
         return JSONValue.from(obj)
     }
 
-    subscript(key: String) -> JSONValue? {
+    public subscript(key: String) -> JSONValue? {
         if case .o(let d) = self { return d[key] }
         return nil
     }
 
-    var stringValue: String? { if case .s(let s) = self { return s }; return nil }
-    var intValue: Int?       { if case .i(let i) = self { return i }; return nil }
-    var boolValue: Bool?     { if case .b(let b) = self { return b }; return nil }
-    var arrayValue: [JSONValue]? { if case .a(let a) = self { return a }; return nil }
-    var dictValue: [String: JSONValue]? { if case .o(let o) = self { return o }; return nil }
+    public var stringValue: String? { if case .s(let s) = self { return s }; return nil }
+    public var intValue: Int?       { if case .i(let i) = self { return i }; return nil }
+    public var boolValue: Bool?     { if case .b(let b) = self { return b }; return nil }
+    public var arrayValue: [JSONValue]? { if case .a(let a) = self { return a }; return nil }
+    public var dictValue: [String: JSONValue]? { if case .o(let o) = self { return o }; return nil }
 }

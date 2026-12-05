@@ -187,7 +187,7 @@ public enum XHLError: Error, CustomStringConvertible {
     case badFrame(String)
     case protocolError(String)
     case io(String)
-    var description: String {
+    public var description: String {
         switch self {
         case .badFrame(let s): return "badFrame: \(s)"
         case .protocolError(let s): return "protocol: \(s)"
