@@ -48,21 +48,9 @@ struct HomeView: View {
                         Text("未发现。确认鸿蒙端已打开「星河互联」，且与本机在同一热点/Wi-Fi。")
                             .font(.footnote).foregroundColor(.secondary)
                     }
-                    ForEach(svc.peers) { p in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.name).font(.body)
-                                Text("\(p.pl) · \(p.ip):\(p.port)")
-                                    .font(.caption).foregroundColor(.secondary)
-                                Text("指纹 \(p.fp)").font(.caption2).foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            Button("发送") {
-                                pickingFor = p
-                                showPicker = true
-                            }
-                            .buttonStyle(BorderlessButtonStyle())
-                        }
+                    // 用下标 ForEach（Range<Int> 重载），避免 SwiftUI 把集合误判成 Binding 版本
+                    ForEach(0..<svc.peers.count, id: \.self) { i in
+                        makePeerRow(svc.peers[i])
                     }
                 }
 
@@ -119,6 +107,23 @@ struct HomeView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    private func makePeerRow(_ p: XHLPeerRecord) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.name).font(.body)
+                Text("\(p.pl) · \(p.ip):\(p.port)")
+                    .font(.caption).foregroundColor(.secondary)
+                Text("指纹 \(p.fp)").font(.caption2).foregroundColor(.secondary)
+            }
+            Spacer()
+            Button("发送") {
+                self.pickingFor = p
+                self.showPicker = true
+            }
+            .buttonStyle(BorderlessButtonStyle())
+        }
     }
 
     private func connectManual() {
