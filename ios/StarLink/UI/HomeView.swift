@@ -113,7 +113,7 @@ struct HomeView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.name).font(.body)
-                Text("\(p.pl) · \(p.ip):\(p.port)")
+                Text("\(p.plat) · \(p.ip):\(p.port)")
                     .font(.caption).foregroundColor(.secondary)
                 Text("指纹 \(p.fp)").font(.caption2).foregroundColor(.secondary)
             }
