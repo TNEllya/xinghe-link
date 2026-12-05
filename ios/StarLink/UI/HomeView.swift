@@ -115,7 +115,7 @@ struct HomeView: View {
                 Text(p.name).font(.body)
                 Text("\(p.plat) · \(p.ip):\(p.port)")
                     .font(.caption).foregroundColor(.secondary)
-                Text("指纹 \(p.fp)").font(.caption2).foregroundColor(.secondary)
+                Text("指纹 \(p.fp)").font(.caption).foregroundColor(.secondary)
             }
             Spacer()
             Button("发送") {
