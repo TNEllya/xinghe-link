@@ -88,6 +88,28 @@ public struct XHLIdentity {
 
 // MARK: - 会话密钥
 
+// MARK: - HKDF-SHA256（CryptoKit 的 HKDF 类型是 iOS 14+，这里按 RFC 5869 手写，iOS 13 可用）
+
+enum HKDFSha256 {
+    static func hmac(_ key: Data, _ data: Data) -> Data {
+        Data(HMAC<SHA256>.authenticationCode(for: data, using: SymmetricKey(data: key)))
+    }
+
+    /// extract-then-expand，语义与 `cryptography.hazmat HKDF(SHA256, length, salt, info)` 一致
+    static func derive(ikm: Data, salt: Data, info: Data, count: Int) -> Data {
+        let prk = hmac(salt.isEmpty ? Data(repeating: 0, count: 32) : salt, ikm)
+        var okm = Data()
+        var t = Data()
+        var i: UInt8 = 1
+        while okm.count < count {
+            t = hmac(prk, t + info + Data([i]))
+            okm.append(t)
+            i &+= 1
+        }
+        return okm.prefix(count)
+    }
+}
+
 public struct XHLSessionKeys {
     public let kC2S: SymmetricKey
     public let kS2C: SymmetricKey
@@ -114,16 +136,15 @@ public struct XHLSessionKeys {
         let ikm = s1 + s2
         let info = Data("XHL/1|\(clientID)|\(serverID)".utf8)
 
-        let okm = HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: ikm),
-                                         salt: salt, info: info, outputByteCount: 64)
-        let okmData = okm.withUnsafeBytes { Data($0) }
-        let sasData = HKDF<SHA256>.deriveKey(inputKeyMaterial: okm,
-                                            salt: salt, info: Data("XHL/1 sas".utf8),
-                                            outputByteCount: 4).withUnsafeBytes { Data($0) }
-        let n = sasData.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) } % 1_000_000
+        let okmData = HKDFSha256.derive(ikm: ikm, salt: salt, info: info, count: 64)
+        let sasData = HKDFSha256.derive(ikm: okmData, salt: salt,
+                                        info: Data("XHL/1 sas".utf8), count: 4)
+        var acc: UInt64 = 0
+        for b in sasData { acc = (acc << 8) | UInt64(b) }
+        let n = acc % 1_000_000
         return XHLSessionKeys(kC2S: SymmetricKey(data: okmData.prefix(32)),
                               kS2C: SymmetricKey(data: okmData.suffix(32)),
-                              sas: String(format: "%06u", n))
+                              sas: String(format: "%06u", UInt32(n)))
     }
 }
 
