@@ -48,7 +48,7 @@ struct HomeView: View {
                         Text("未发现。确认鸿蒙端已打开「星河互联」，且与本机在同一热点/Wi-Fi。")
                             .font(.footnote).foregroundColor(.secondary)
                     }
-                    ForEach(svc.peers, id: \.devID) { p in
+                    ForEach(svc.peers) { p in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.name).font(.body)
@@ -125,7 +125,7 @@ struct HomeView: View {
         let p = manualIP.split(separator: ":")
         guard let host = p.first else { return }
         let port = p.count > 1 ? UInt16(p[1]) ?? 47821 : 47821
-        svc.peers.append(XHLPeerRecord(devID: "manual-\(host)", name: host, plat: "manual",
+        svc.peers.append(XHLPeerRecord(devID: "manual-\(host)", name: String(host), plat: "manual",
                                        port: port, fp: "", ip: String(host), caps: ["file"]))
         svc.logs.insert("手动添加 \(host):\(port)", at: 0)
     }

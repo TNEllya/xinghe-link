@@ -14,7 +14,8 @@
 
 import Foundation
 
-public struct XHLPeerRecord {
+public struct XHLPeerRecord: Identifiable {
+    public var id: String { devID }
     public let devID: String
     public let name: String
     public let plat: String
@@ -65,7 +66,7 @@ public final class XHLBeacon {
         startSocket(bindPort: XHLBeacon.port) { [weak self] data, ip in
             guard let self = self, let j = JSONValue.parse(data) else { return }
             if j["t"]?.stringValue == "probe", let rec = self.recordProvider {
-                self.sendReply(rec, to: ip)
+                self.sendReply(rec(), to: ip)
             } else if let r = XHLPeerRecord.parse(data, ip: ip) {
                 self.onPeer?(r, ip)
             }
@@ -150,7 +151,7 @@ public final class XHLBeacon {
         _ = payload.withUnsafeBytes { raw in
             withUnsafePointer(to: &addr) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    sendto(fd, raw.baseAddress, payload.count, 0, $0,
+                    Darwin.sendto(fd, raw.baseAddress, payload.count, 0, $0,
                            socklen_t(MemoryLayout<sockaddr_in>.size))
                 }
             }

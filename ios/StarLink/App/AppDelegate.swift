@@ -4,6 +4,7 @@
 //
 
 import BackgroundTasks
+import SwiftUI
 import UIKit
 
 @UIApplicationMain
@@ -51,7 +52,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let t = XHLJoinTicket.parse(url.absoluteString) else { return }
         XHLHotspot.join(ssid: t.ssid, passphrase: t.passphrase) { _ in
             // 加入热点后 DNS/ARP 需要一点时间，稍后再探测
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { service.rescan() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.service.rescan() }
         }
     }
 }
